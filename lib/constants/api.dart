@@ -77,6 +77,7 @@ class Api {
   //packages
   static const packageTypes = "/package/types";
   static const packageVendors = "/package/order/vendors";
+  static const packageOrderMatch = "/package/order/match";
   static const packageVendorPricings = "/package/vendor/{id}/pricings";
   static const packageVendorAreaOfOperations =
       "/package/vendor/{id}/area/of/operations";

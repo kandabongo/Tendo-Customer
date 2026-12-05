@@ -10,7 +10,7 @@ import 'package:fuodz/views/pages/parcel/widgets/package_delivery_payment.dart';
 import 'package:fuodz/views/pages/parcel/widgets/package_delivery_summary.dart';
 import 'package:fuodz/views/pages/parcel/widgets/package_recipient_info.dart';
 import 'package:fuodz/views/pages/parcel/widgets/package_type_selector.dart';
-import 'package:fuodz/views/pages/parcel/widgets/vendor_package_type_selector.dart';
+import 'package:fuodz/views/pages/parcel/widgets/courier_matching.view.dart';
 import 'package:fuodz/widgets/base.page.dart';
 import 'package:fuodz/widgets/cards/custom.visibility.dart';
 import 'package:localize_and_translate/localize_and_translate.dart';
@@ -98,8 +98,8 @@ class NewParcelPage extends StatelessWidget {
                   //
                   PackageDeliveryInfo(vm: vm),
 
-                  //vendors from sort delivery
-                  VendorPackageTypeSelector(vm: vm),
+                  //SendIt auto-match status (replaces courier selection)
+                  CourierMatchingView(vm: vm),
 
                   //receiver info
                   PackageRecipientInfo(vm: vm),

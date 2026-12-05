@@ -97,6 +97,9 @@ class NewParcelViewModel extends PaymentViewModel {
 
   //
   int activeStep = 0;
+  //SendIt auto-match status: idle | searching | assigned | unavailable | error
+  String matchStatus = "idle";
+  String? matchError;
   PageController pageController = PageController();
   StreamSubscription? currentLocationChangeStream;
 
@@ -498,22 +501,50 @@ class NewParcelViewModel extends PaymentViewModel {
   //Form validationns
   validateDeliveryInfo() async {
     if (deliveryInfoFormKey.currentState!.validate()) {
-      //
-      //
-      if (AppStrings.enableSingleVendor) {
-        setBusyForObject(selectedVendor, true);
-        await fetchParcelVendors();
-        setBusyForObject(selectedVendor, false);
-        //
-        if (AppStrings.enableSingleVendor && selectedVendor == null) {
-          showNoVendorSelectedError();
-        } else {
-          nextForm(2);
-        }
+      // SendIt: the customer never chooses a courier. Advance to the matching
+      // screen and let the server auto-select an eligible courier.
+      nextForm(2);
+      autoMatchCourier();
+    }
+  }
+
+  // SendIt auto-match. The server picks the courier and prices the job; the app
+  // only reflects status: searching -> assigned (advances) | unavailable | error.
+  autoMatchCourier() async {
+    matchStatus = "searching";
+    matchError = null;
+    selectedVendor = null;
+    clearErrors();
+    notifyListeners();
+    try {
+      final List<OrderStop> allStops = getAllStops();
+      final body = await packageRequest.autoMatchCourier(
+        vendorTypeId: vendorType?.id,
+        packageTypeId: selectedPackgeType?.id,
+        stops: allStops,
+        packageWeight: packageWeightTEC.text,
+        couponCode: couponTEC.text,
+      );
+
+      if (body["matched"] == true && body["vendor"] != null) {
+        selectedVendor = Vendor.fromJson(body["vendor"]);
+        packageCheckout.vendor = selectedVendor;
+        final vendorPackagePricing = selectedVendor?.packageTypesPricing
+            .firstOrNullWhere((e) => e.packageTypeId == selectedPackgeType?.id);
+        requireParcelInfo = vendorPackagePricing?.fieldRequired ?? true;
+        matchStatus = "assigned";
+        notifyListeners();
+        // proceed to recipient details
+        nextForm(3);
       } else {
-        nextForm(2);
-        fetchParcelVendors();
+        matchStatus = "unavailable";
+        notifyListeners();
       }
+    } catch (error) {
+      print("SendIt auto-match error ==> $error");
+      matchStatus = "error";
+      matchError = "$error";
+      notifyListeners();
     }
   }
 
