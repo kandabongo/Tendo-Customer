@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:fuodz/extensions/context.dart';
 import 'package:fuodz/models/payment_method.dart';
 import 'package:fuodz/models/shared_ride.dart';
 import 'package:fuodz/models/shared_route.dart';
@@ -167,8 +168,8 @@ class SharedRouteBookingViewModel extends MyBaseViewModel {
       // Reuse the existing dispatch/tracking screen (searching -> assigned ->
       // trip updates). It owns its own polling.
       if (booking.sharedTripId != null) {
-        viewContext.nextPage(
-          SharedRideTrackingPage(tripId: booking.sharedTripId!),
+        viewContext.push(
+          (_) => SharedRideTrackingPage(tripId: booking.sharedTripId!),
         );
       }
     } catch (error) {
