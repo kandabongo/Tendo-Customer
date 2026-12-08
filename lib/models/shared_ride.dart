@@ -90,6 +90,20 @@ class SharedRideBooking {
   final SharedRideFare fare;
   final String? message;
 
+  // ROUTE-BASED SHARED RIDES additions (all null-safe; absent for flexible
+  // bookings). For a route booking the backend returns `fare` as a small map
+  // {amount, strategy, source, distance_km} rather than the per-passenger
+  // breakdown, so the route fare is parsed into its own fields below.
+  final bool routeBased;
+  final bool needsOffer;
+  final int? sharedRouteId;
+  final int? pickupStopId;
+  final int? dropoffStopId;
+  final double routeFareAmount;
+  final String? routeFareStrategy;
+  final String? routeFareSource;
+  final double? routeFareDistanceKm;
+
   SharedRideBooking({
     this.success = false,
     this.pooled = false,
@@ -98,6 +112,15 @@ class SharedRideBooking {
     this.passengerId,
     SharedRideFare? fare,
     this.message,
+    this.routeBased = false,
+    this.needsOffer = false,
+    this.sharedRouteId,
+    this.pickupStopId,
+    this.dropoffStopId,
+    this.routeFareAmount = 0,
+    this.routeFareStrategy,
+    this.routeFareSource,
+    this.routeFareDistanceKm,
   }) : fare = fare ?? SharedRideFare();
 
   factory SharedRideBooking.fromJson(Map<String, dynamic>? json) {
@@ -110,6 +133,8 @@ class SharedRideBooking {
     } catch (_) {
       order = null;
     }
+    final fareMap =
+        json["fare"] is Map ? Map<String, dynamic>.from(json["fare"]) : null;
     return SharedRideBooking(
       success: json["success"] == true,
       pooled: json["pooled"] == true,
@@ -120,9 +145,27 @@ class SharedRideBooking {
       passengerId: json["passenger_id"] is num
           ? (json["passenger_id"] as num).toInt()
           : int.tryParse("${json["passenger_id"]}"),
-      fare: SharedRideFare.fromJson(
-          json["fare"] is Map ? Map<String, dynamic>.from(json["fare"]) : null),
+      fare: SharedRideFare.fromJson(fareMap),
       message: json["message"]?.toString(),
+      routeBased: json["route_based"] == true,
+      needsOffer: json["needs_offer"] == true,
+      sharedRouteId: json["shared_route_id"] is num
+          ? (json["shared_route_id"] as num).toInt()
+          : int.tryParse("${json["shared_route_id"]}"),
+      pickupStopId: json["pickup_stop_id"] is num
+          ? (json["pickup_stop_id"] as num).toInt()
+          : int.tryParse("${json["pickup_stop_id"]}"),
+      dropoffStopId: json["dropoff_stop_id"] is num
+          ? (json["dropoff_stop_id"] as num).toInt()
+          : int.tryParse("${json["dropoff_stop_id"]}"),
+      routeFareAmount: SharedRideFare._d(fareMap?["amount"]),
+      routeFareStrategy: fareMap?["strategy"]?.toString(),
+      routeFareSource: fareMap?["source"]?.toString(),
+      routeFareDistanceKm: fareMap?["distance_km"] == null
+          ? null
+          : SharedRideFare._d(fareMap?["distance_km"]),
     );
   }
+
+  bool get isStraightLineFallback => routeFareSource == "straight_line_fallback";
 }

@@ -98,6 +98,12 @@ class Api {
   // append /{passengerId}/cancel
   static const sharedRidePassenger = "/taxi/shared/passenger";
 
+  //Route-Based Shared Rides — customer discovery (feature-gated server-side via
+  //routesEnabled; endpoints return {routesEnabled:false, routes:[]} when off).
+  static const sharedRoutes = "/taxi/shared/routes"; // GET list; /{id}; /{id}/stops; /{id}/quote
+  static const sharedRoutesSearch = "/taxi/shared/routes/search"; // POST pickup+destination
+  // A route booking reuses sharedRideBook with a shared_route_id + stop ids.
+
   //wallet
   static const walletBalance = "/wallet/balance";
   static const walletTopUp = "/wallet/topup";
