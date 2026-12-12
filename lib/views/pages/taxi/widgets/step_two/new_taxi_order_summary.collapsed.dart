@@ -8,8 +8,7 @@ import 'package:fuodz/views/pages/taxi/widgets/order_taxi.button.dart';
 import 'package:fuodz/views/pages/taxi/widgets/step_two/new_style_taxi_order_vehicle_type.list_view.dart';
 import 'package:fuodz/views/pages/taxi/widgets/step_two/new_taxi_order_payment_method.selection_view.dart';
 import 'package:fuodz/views/pages/taxi/widgets/shared/ride_type_selector.dart';
-import 'package:fuodz/views/pages/taxi/widgets/shared/shared_ride_fare_view.dart';
-import 'package:fuodz/enums/ride_type.enum.dart';
+import 'package:fuodz/views/pages/taxi/widgets/shared/shared_quote_section.dart';
 import 'package:fuodz/widgets/buttons/custom_text_button.dart';
 import 'package:hugeicons/hugeicons.dart';
 import 'package:localize_and_translate/localize_and_translate.dart';
@@ -62,11 +61,8 @@ class NewTaxiOrderSummaryCollapsed extends StatelessWidget {
                       selected: vm.rideType,
                       onChanged: vm.selectRideType,
                     ),
-                    if (vm.rideType == RideType.shared && vm.sharedQuote != null)
-                      SharedRideFareView(
-                        fare: vm.sharedQuote!.fare,
-                        pooled: vm.sharedQuote!.poolable,
-                      ).py8(),
+                    // Shared fare, loading, or error+retry — never the private price.
+                    SharedQuoteSection(vm),
                     UiSpacer.vSpace(8),
                   ],
 

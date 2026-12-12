@@ -16,6 +16,7 @@ import 'package:fuodz/requests/shared_ride.request.dart';
 import 'package:fuodz/models/shared_ride.dart';
 import 'package:fuodz/models/shared_trip_status.dart';
 import 'package:fuodz/services/shared_status.service.dart';
+import 'package:fuodz/utils/shared_fare_display.dart';
 import 'package:fuodz/enums/ride_type.enum.dart';
 import 'package:fuodz/constants/app_taxi_settings.dart';
 import 'package:fuodz/services/alert.service.dart';
@@ -56,6 +57,11 @@ class TaxiViewModel extends TripTaxiViewModel {
   SharedRideRequest sharedRequest = SharedRideRequest();
   RideType rideType = RideType.private;
   SharedRideQuote? sharedQuote;
+  // Why the shared quote is unusable (null when usable / not yet requested).
+  String? sharedQuoteError;
+  // Monotonic id so a slow, out-of-date quote response never overwrites the
+  // quote for the vehicle the customer has since selected.
+  int _sharedQuoteSeq = 0;
   // SHARED RIDES: live dispatch outcome for the booked trip (searching | assigned | no_driver).
   String sharedOutcome = "";
   bool get sharedSearching => sharedOutcome == "searching";
@@ -188,6 +194,10 @@ class TaxiViewModel extends TripTaxiViewModel {
     selectedVehicleType = vehicleType;
     // resortVehicleTypes();
     calculateTotalAmount();
+    // SHARED RIDES: the shared quote is per vehicle type — re-quote on change.
+    if (isSharedMode && pickupLocation != null && dropoffLocation != null) {
+      fetchSharedQuote();
+    }
     //new feature
     generatePossibleDriverETA();
   }
@@ -232,6 +242,31 @@ class TaxiViewModel extends TripTaxiViewModel {
   // ===== SHARED RIDES (additive, flag-gated) =====
   bool get sharedRidesAvailable => AppTaxiSettings.sharedRidesEnabled;
 
+  /// True when the customer is booking a Shared ride (flag on + Shared chosen).
+  bool get isSharedMode => sharedRidesAvailable && rideType == RideType.shared;
+
+  bool get sharedQuoteUsable => SharedFareDisplay.isUsable(sharedQuote);
+
+  /// Amount on the Book button: ONLY the server shared quote in Shared mode
+  /// (null while unavailable), the unchanged private total otherwise.
+  double? get displayTotal => SharedFareDisplay.bookTotal(
+        sharedMode: isSharedMode,
+        privateTotal: total,
+        quote: sharedQuote,
+      );
+
+  double? get displaySubTotal => SharedFareDisplay.bookSubTotal(
+        sharedMode: isSharedMode,
+        privateSubTotal: subTotal,
+        quote: sharedQuote,
+      );
+
+  bool get canBook => SharedFareDisplay.canBook(
+        sharedMode: isSharedMode,
+        hasVehicle: selectedVehicleType != null,
+        quote: sharedQuote,
+      );
+
   void selectRideType(RideType type) {
     rideType = type;
     notifyListeners();
@@ -246,19 +281,31 @@ class TaxiViewModel extends TripTaxiViewModel {
 
   Future<void> fetchSharedQuote() async {
     if (selectedVehicleType == null) return;
+    final seq = ++_sharedQuoteSeq;
+    final vehicleTypeId = selectedVehicleType!.id;
+    // Drop the previous vehicle's quote immediately so it can never be shown or
+    // booked against the newly selected vehicle.
+    sharedQuote = null;
+    sharedQuoteError = null;
     setBusyForObject("sharedQuote", true);
+    SharedRideQuote? result;
+    String? error;
     try {
-      sharedQuote = await sharedRequest.quoteRaw(
+      result = await sharedRequest.quoteRaw(
         pickupLat: (pickupLocation?.latitude ?? 0).toDouble(),
         pickupLng: (pickupLocation?.longitude ?? 0).toDouble(),
         dropoffLat: (dropoffLocation?.latitude ?? 0).toDouble(),
         dropoffLng: (dropoffLocation?.longitude ?? 0).toDouble(),
-        vehicleTypeId: selectedVehicleType!.id,
+        vehicleTypeId: vehicleTypeId,
       );
-    } catch (error) {
-      print("Shared quote error ==> $error");
-      sharedQuote = null;
+      error = SharedFareDisplay.unavailableReason(result);
+    } catch (e) {
+      print("Shared quote error ==> $e");
+      error = "Shared ride price unavailable";
     }
+    if (seq != _sharedQuoteSeq) return; // a newer request superseded this one
+    sharedQuote = result;
+    sharedQuoteError = error;
     setBusyForObject("sharedQuote", false);
     notifyListeners();
   }
@@ -269,6 +316,16 @@ class TaxiViewModel extends TripTaxiViewModel {
         title: "Shared ride".tr(),
         text: "Please select a vehicle type and payment method".tr(),
       );
+      return;
+    }
+    // Never book a shared ride without a valid server quote for THIS vehicle —
+    // the customer must have seen the shared price they are agreeing to.
+    if (!sharedQuoteUsable) {
+      AlertService.error(
+        title: "Shared ride".tr(),
+        text: (sharedQuoteError ?? "Shared ride price unavailable").tr(),
+      );
+      fetchSharedQuote();
       return;
     }
     setBusy(true);

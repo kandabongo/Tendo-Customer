@@ -8,6 +8,7 @@ import 'package:fuodz/services/app_currency_system.service.dart';
 import 'package:fuodz/view_models/taxi.vm.dart';
 import 'package:fuodz/widgets/currency_hstack.dart';
 import 'package:fuodz/widgets/custom_image.view.dart';
+import 'package:localize_and_translate/localize_and_translate.dart';
 import 'package:velocity_x/velocity_x.dart';
 
 class NewHorizontalVehicleTypeListItem extends StatefulWidget {
@@ -52,15 +53,26 @@ class _NewHorizontalVehicleTypeListItemState
             Sizes.paddingSizeDefault.heightBox,
 
             VStack([
-              CurrencyHStack([
-                " $currencySymbol ".text.lg.bold.make(),
-                " ${widget.vehicleType.total.convertIf(widget.vehicleType.currency == null)} "
-                    .currencyValueFormat()
+              // SHARED RIDES: private per-vehicle total hidden in Shared mode;
+              // the selected vehicle shows the server shared quote instead.
+              if (widget.vm.isSharedMode)
+                (selected && widget.vm.sharedQuoteUsable
+                        ? "$currencySymbol ${widget.vm.sharedQuote!.fare.passengerFare.convertIf(widget.vehicleType.currency == null).currencyValueFormat()}"
+                        : (selected ? "..." : "Shared".tr()))
                     .text
                     .lg
                     .bold
-                    .make(),
-              ]),
+                    .make()
+              else
+                CurrencyHStack([
+                  " $currencySymbol ".text.lg.bold.make(),
+                  " ${widget.vehicleType.total.convertIf(widget.vehicleType.currency == null)} "
+                      .currencyValueFormat()
+                      .text
+                      .lg
+                      .bold
+                      .make(),
+                ]),
 
               // surge rate
               if (widget.vehicleType.hasSurge)

@@ -54,7 +54,8 @@ class OrderTaxiButton extends StatelessWidget {
         //
         5.heightBox,
         CustomButton(
-          loading: vm.isBusy || vm.busy("summary"),
+          loading: vm.isBusy || vm.busy("summary") ||
+              (vm.isSharedMode && vm.busy("sharedQuote")),
           shapeRadius: 0,
           isFixedHeight: false,
           height: context.percentHeight * 7,
@@ -64,36 +65,43 @@ class OrderTaxiButton extends StatelessWidget {
               [
                 "Book".tr().text.medium.color(textColor).xl.make().expand(),
                 UiSpacer.hSpace(10),
-                CurrencyHStack([
-                  "${currencySymbol} ".text.bold.color(textColor).xl2.make(),
-                  Visibility(
-                    visible: (vm.subTotal > vm.total),
-                    child: HStack([
-                      "${vm.subTotal.convertIf(vm.selectedVehicleType?.currency == null).currencyValueFormat()}"
-                          .text
-                          .color(textColor)
-                          .medium
-                          .lineThrough
-                          .make(),
-                      "${vm.total.convertIf(vm.selectedVehicleType?.currency == null).currencyValueFormat()}"
-                          .text
-                          .color(textColor)
-                          .semiBold
-                          .xl
-                          .make(),
-                    ]),
-                  ),
-                  Visibility(
-                    visible: !(vm.subTotal > vm.total),
-                    child:
-                        "${vm.total.convertIf(vm.selectedVehicleType?.currency == null).currencyValueFormat()}"
+                // SHARED RIDES: in Shared mode the amount is ONLY the server
+                // shared quote (vm.displayTotal); never the private total.
+                if (vm.isSharedMode && vm.busy("sharedQuote"))
+                  "...".text.color(textColor).bold.xl.make()
+                else if (vm.displayTotal == null)
+                  "--".text.color(textColor).bold.xl.make()
+                else
+                  CurrencyHStack([
+                    "${currencySymbol} ".text.bold.color(textColor).xl2.make(),
+                    Visibility(
+                      visible: (vm.displaySubTotal ?? 0) > vm.displayTotal!,
+                      child: HStack([
+                        "${(vm.displaySubTotal ?? 0).convertIf(vm.selectedVehicleType?.currency == null).currencyValueFormat()}"
                             .text
                             .color(textColor)
-                            .bold
+                            .medium
+                            .lineThrough
+                            .make(),
+                        "${vm.displayTotal!.convertIf(vm.selectedVehicleType?.currency == null).currencyValueFormat()}"
+                            .text
+                            .color(textColor)
+                            .semiBold
                             .xl
                             .make(),
-                  ),
-                ]),
+                      ]),
+                    ),
+                    Visibility(
+                      visible: !((vm.displaySubTotal ?? 0) > vm.displayTotal!),
+                      child:
+                          "${vm.displayTotal!.convertIf(vm.selectedVehicleType?.currency == null).currencyValueFormat()}"
+                              .text
+                              .color(textColor)
+                              .bold
+                              .xl
+                              .make(),
+                    ),
+                  ]),
                 //
                 DirectionalChevron()
                     .centered()
@@ -106,7 +114,7 @@ class OrderTaxiButton extends StatelessWidget {
               crossAlignment: CrossAxisAlignment.center,
             ),
           ),
-          onPressed: vm.selectedVehicleType != null ? vm.processNewOrder : null,
+          onPressed: vm.canBook ? vm.processNewOrder : null,
         ).wFull(context),
       ], spacing: 5),
     );

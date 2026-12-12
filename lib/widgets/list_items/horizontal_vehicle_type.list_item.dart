@@ -68,14 +68,25 @@ class HorizontalVehicleTypeListItem extends StatelessWidget {
             ]).px8().expand(),
             //prices
             VStack([
-              CurrencyHStack([
-                " $currencySymbol ".text.extraBold.make(),
-                " ${vehicleType.total.convertIf(vehicleType.currency == null)} "
-                    .currencyValueFormat()
+              // SHARED RIDES: the per-vehicle total is the PRIVATE price. In
+              // Shared mode show the server shared quote for the selected
+              // vehicle only (other vehicles are quoted when tapped).
+              if (vm.isSharedMode)
+                (selected && vm.sharedQuoteUsable
+                        ? "$currencySymbol ${vm.sharedQuote!.fare.passengerFare.convertIf(vehicleType.currency == null).currencyValueFormat()}"
+                        : (selected ? "..." : "Shared".tr()))
                     .text
                     .extraBold
-                    .make(),
-              ]),
+                    .make()
+              else
+                CurrencyHStack([
+                  " $currencySymbol ".text.extraBold.make(),
+                  " ${vehicleType.total.convertIf(vehicleType.currency == null)} "
+                      .currencyValueFormat()
+                      .text
+                      .extraBold
+                      .make(),
+                ]),
             ]),
           ],
           alignment: MainAxisAlignment.center,
