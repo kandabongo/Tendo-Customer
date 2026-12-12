@@ -1,8 +1,18 @@
-name: Build Release APK
+name: Build Release APK + AAB
+# Reusable signed release build for the Tendo Customer app.
+# Produces BOTH a signed release APK and a signed release Android App Bundle
+# from the same source commit and version, verifies each signature, confirms
+# the application id / version code, and uploads four clearly-named artifacts.
+# Does NOT publish to Google Play.
 on:
   workflow_dispatch:
+    inputs:
+      build_ref:
+        description: "Commit SHA or ref to build and tag. Defaults to the triggering commit."
+        required: false
+        default: ""
   push:
-    branches: [main, "fix/assist-catalogue-null-vendor", "feature/shared-rides-customer"]
+    branches: [main, "feature/shared-rides-customer"]
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -10,10 +20,12 @@ jobs:
       contents: write
     steps:
       - uses: actions/checkout@v4
+        with:
+          # Build the explicitly requested ref when dispatched, otherwise the
+          # triggering commit — so both outputs come from one known commit.
+          ref: ${{ github.event.inputs.build_ref || github.sha }}
       - name: Resolve built commit SHA
         id: meta
-        # The actual commit checked out — used so the release tag points to
-        # exactly what was built, not the repo's default branch.
         run: echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
       - name: Set up Java
         uses: actions/setup-java@v4
@@ -26,33 +38,62 @@ jobs:
           flutter-version: "3.47.0"
           channel: "stable"
       - name: Decode keystore
-        run: echo "${{ secrets.KEYSTORE_BASE64 }}" | base64 -d > android/app/keystore.jks
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+        run: printf '%s' "$KEYSTORE_BASE64" | base64 -d > android/app/keystore.jks
       - name: Write key.properties
-        run: echo "${{ secrets.KEY_PROPERTIES }}" > android/key.properties
-      - name: Write google-services.json
-        run: echo '${{ secrets.GOOGLE_SERVICES_JSON }}' > android/app/google-services.json
+        env:
+          KEY_PROPERTIES: ${{ secrets.KEY_PROPERTIES }}
+        run: printf '%s\n' "$KEY_PROPERTIES" > android/key.properties
+      - name: Write google-services.json (production Firebase)
+        env:
+          GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
+        run: printf '%s' "$GOOGLE_SERVICES_JSON" > android/app/google-services.json
       - name: Install dependencies
         run: flutter pub get
-      - name: Run Shared Rides Dart tests
+      - name: Run Dart tests
         run: flutter test
+      # Production API URL is the compiled default (no --dart-define override),
+      # so --release builds point at production, not staging.
       - name: Build release APK
         run: flutter build apk --release
       - name: Build release App Bundle
         run: flutter build appbundle --release
-      - name: Show signing fingerprint of the AAB
-        run: keytool -printcert -jarfile build/app/outputs/bundle/release/app-release.aab | grep -E "SHA1|SHA256|Owner" | tee -a $GITHUB_STEP_SUMMARY
-      - name: Publish signed APK as a Release (one-tap phone install)
+      - name: Locate Android build-tools
+        id: sdk
+        run: |
+          BT=$(ls -d "$ANDROID_SDK_ROOT"/build-tools/* | sort -V | tail -1)
+          echo "buildtools=$BT" >> "$GITHUB_OUTPUT"
+          echo "Using build-tools: $BT"
+      - name: Verify APK signature (apksigner)
+        run: |
+          echo "## Customer APK signature" >> "$GITHUB_STEP_SUMMARY"
+          "${{ steps.sdk.outputs.buildtools }}/apksigner" verify --verbose --print-certs \
+            build/app/outputs/flutter-apk/app-release.apk | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Verify AAB signature (jarsigner + keytool)
+        run: |
+          echo "## Customer AAB signature" >> "$GITHUB_STEP_SUMMARY"
+          jarsigner -verify -verbose:summary -certs \
+            build/app/outputs/bundle/release/app-release.aab | tee -a "$GITHUB_STEP_SUMMARY"
+          keytool -printcert -jarfile build/app/outputs/bundle/release/app-release.aab \
+            | grep -E "SHA1|SHA256|Owner" | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Confirm application id and version code
+        run: |
+          echo "## Customer identity (built commit ${{ steps.meta.outputs.sha }})" >> "$GITHUB_STEP_SUMMARY"
+          "${{ steps.sdk.outputs.buildtools }}/aapt2" dump badging \
+            build/app/outputs/flutter-apk/app-release.apk \
+            | grep -E "package: name|versionCode|versionName|sdkVersion|targetSdkVersion" \
+            | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Publish signed artifacts as a GitHub Release (phone install; NOT Google Play)
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: shared-rides-customer-${{ github.run_number }}
-          name: Customer - Shared Rides (build ${{ github.run_number }})
-          # Point the tag at the exact commit that was built (see Resolve step),
-          # instead of letting the action default to the repo's default branch.
+          tag_name: release-customer-${{ github.run_number }}
+          name: Customer release (build ${{ github.run_number }})
           target_commitish: ${{ steps.meta.outputs.sha }}
           body: |
-            Signed release build of the Tendo Customer app with Shared Rides
-            (status polling, searching/assigned/no-driver display, resume).
-            Install over the current app - same signing key, no uninstall, keeps login.
+            Signed release build of the Tendo Customer app (APK + AAB) from commit
+            ${{ steps.meta.outputs.sha }}. Production Firebase + production API URL.
+            Not published to Google Play.
           files: |
             build/app/outputs/flutter-apk/app-release.apk
             build/app/outputs/bundle/release/app-release.aab
