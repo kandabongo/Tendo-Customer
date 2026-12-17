@@ -113,4 +113,47 @@ class PackageRequest extends HttpService {
 
     throw apiResponse.message!;
   }
+
+  // SendIt auto-match: the server picks an eligible courier for the chosen
+  // category + route and returns the authoritative quote in one call. The app
+  // never selects or prices the courier. Returns the raw response body
+  // ({matched, vendor, delivery_fee, sub_total, discount, tax, total, token,...}).
+  Future<Map<String, dynamic>> autoMatchCourier({
+    int? vendorTypeId,
+    int? packageTypeId,
+    String? packageWeight,
+    List<OrderStop>? stops,
+    String? couponCode,
+  }) async {
+    final locationStops =
+        stops != null
+            ? stops
+                .map(
+                  (e) => {
+                    "id": e.deliveryAddress?.id,
+                    "lat": e.deliveryAddress?.latitude,
+                    "lng": e.deliveryAddress?.longitude,
+                    "city": e.deliveryAddress?.city,
+                    "state": e.deliveryAddress?.state,
+                    "country": e.deliveryAddress?.country,
+                  },
+                )
+                .toList()
+            : [];
+
+    final params = {
+      "vendor_type_id": vendorTypeId,
+      "package_type_id": packageTypeId,
+      "weight": "${packageWeight}",
+      "stops": stops != null ? locationStops : [],
+      "coupon_code": couponCode ?? "",
+    };
+
+    final apiResult = await post(Api.packageOrderMatch, params);
+    final apiResponse = ApiResponse.fromResponse(apiResult);
+    if (apiResponse.allGood) {
+      return (apiResponse.body as Map).cast<String, dynamic>();
+    }
+    throw apiResponse.message!;
+  }
 }

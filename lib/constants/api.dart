@@ -41,6 +41,8 @@ class Api {
   static const categories = "/categories";
   static const products = "/products";
   static const services = "/services";
+  // Assist multi-service — providers (approved + active) offering a canonical service
+  static const assistServiceProviders = "/assist/services"; // /{id}/providers
   static const bestProducts = "/products?type=best";
   static const forYouProducts = "/products?type=you";
   static const vendorTypes = "/vendor/types";
@@ -75,6 +77,7 @@ class Api {
   //packages
   static const packageTypes = "/package/types";
   static const packageVendors = "/package/order/vendors";
+  static const packageOrderMatch = "/package/order/match";
   static const packageVendorPricings = "/package/vendor/{id}/pricings";
   static const packageVendorAreaOfOperations =
       "/package/vendor/{id}/area/of/operations";
