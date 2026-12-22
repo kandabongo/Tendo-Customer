@@ -195,6 +195,16 @@ class Api {
     return "$webUrl/preview/share";
   }
 
+  // TENDO CORPORATE (GA) — company-paid transport. Server-authoritative: the app never sends a
+  // fare; every endpoint returns {enabled:false} while Corporate is switched off.
+  static const corporateMe = "/corporate/me";
+  static const corporateInvitations = "/corporate/invitations"; // GET; POST /{memberId}/accept
+  static const corporateCompanies = "/corporate/companies"; // /{id}/my-allowance, /{id}/transport/...
+  static const corporateBookings = "/corporate/transport/bookings"; // /{id}/cancel
+  static const corporateApprovals = "/corporate/approvals"; // /{requestId}/approve|reject|cancel
+  static const corporateFareOverruns = "/corporate/transport/fare-overruns"; // /{id}/approve|reject
+  static const corporateRecurring = "/corporate/transport/recurring"; // /{id}/deactivate
+
   static Future<String> redirectAuth({String? url, String? route}) async {
     final userToken = await AuthServices.getAuthBearerToken();
     final webUrl = "$baseUrl/external/web/redirect";

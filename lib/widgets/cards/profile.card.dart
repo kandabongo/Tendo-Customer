@@ -117,6 +117,15 @@ class ProfileCard extends StatelessWidget {
                 prefix: HugeIcon(icon: HugeIcons.strokeRoundedWallet01),
               ),
             ),
+            //TENDO CORPORATE: company-paid transport (shown while Corporate is switched on)
+            CustomVisibilty(
+              visible: model.corporateEnabled,
+              child: MenuItem(
+                title: "My company".tr(),
+                onPressed: model.openCorporate,
+                prefix: const Icon(Icons.business_rounded),
+              ),
+            ),
             //addresses
             MenuItem(
               title: "Delivery Addresses".tr(),
