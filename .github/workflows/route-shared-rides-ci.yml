@@ -50,7 +50,9 @@ jobs:
       - name: Debug build (unsigned; proves it compiles, not for release)
         # security/** and feature/corporate-** branches: analyze + tests only; no APK is built or uploaded.
         if: ${{ !startsWith(github.ref_name, 'security/') && !startsWith(github.ref_name, 'feature/corporate-') }}
-        run: flutter build apk --debug
+        # one ABI (arm64) is enough to prove it compiles and avoids Gradle running
+        # out of heap transforming every debug engine jar on the CI runner
+        run: flutter build apk --debug --target-platform android-arm64
       - name: Upload debug APK artifact
         # security/** and feature/corporate-** branches: analyze + tests only; no APK is built or uploaded.
         if: ${{ !startsWith(github.ref_name, 'security/') && !startsWith(github.ref_name, 'feature/corporate-') }}
