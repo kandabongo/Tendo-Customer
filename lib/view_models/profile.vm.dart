@@ -23,11 +23,15 @@ import 'package:in_app_review/in_app_review.dart';
 import 'package:velocity_x/velocity_x.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:fuodz/extensions/context.dart';
+import 'package:fuodz/requests/corporate.request.dart';
+import 'package:fuodz/views/pages/corporate/corporate_home.page.dart';
 
 class ProfileViewModel extends PaymentViewModel {
   //
   String appVersionInfo = "";
   bool authenticated = false;
+  // TENDO CORPORATE: the "My company" entry is shown only while Corporate is switched on.
+  bool corporateEnabled = false;
   User? currentUser;
 
   //
@@ -51,6 +55,14 @@ class ProfileViewModel extends PaymentViewModel {
       listenToAuthChange();
     }
     notifyListeners();
+    if (authenticated) {
+      corporateEnabled = await CorporateRequest().isEnabled();
+      notifyListeners();
+    }
+  }
+
+  void openCorporate() {
+    viewContext.push((context) => const CorporateHomePage());
   }
 
   dispose() {

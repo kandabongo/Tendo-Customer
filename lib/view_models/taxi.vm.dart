@@ -27,6 +27,7 @@ import 'package:fuodz/view_models/trip_taxi.vm.dart';
 import 'package:localize_and_translate/localize_and_translate.dart';
 import 'package:velocity_x/velocity_x.dart';
 import 'package:fuodz/views/pages/taxi/shared/shared_ride_tracking.page.dart';
+import 'package:fuodz/utils/shared_schedule_rule.dart';
 
 class TaxiViewModel extends TripTaxiViewModel {
   //
@@ -100,6 +101,12 @@ class TaxiViewModel extends TripTaxiViewModel {
     }
 
     canScheduleTaxiOrder = enabled;
+    // Shared rides are for now only: scheduling switches the trip back to a
+    // (schedulable) private taxi and says why, instead of silently booking now.
+    if (enabled && rideType == RideType.shared) {
+      rideType = RideType.private;
+      toastError(kSharedNowOnlyMessage.tr());
+    }
     notifyListeners();
   }
 
@@ -268,6 +275,13 @@ class TaxiViewModel extends TripTaxiViewModel {
       );
 
   void selectRideType(RideType type) {
+    final block = sharedRideScheduleBlock(
+        scheduled: canScheduleTaxiOrder, shared: type == RideType.shared);
+    if (block != null) {
+      // never let a scheduled trip become an immediate shared ride
+      AlertService.error(title: "Shared ride".tr(), text: block.tr());
+      return;
+    }
     rideType = type;
     notifyListeners();
     if (type == RideType.shared &&
@@ -311,6 +325,12 @@ class TaxiViewModel extends TripTaxiViewModel {
   }
 
   processSharedOrder() async {
+    final block = sharedRideScheduleBlock(
+        scheduled: canScheduleTaxiOrder, shared: true);
+    if (block != null) {
+      AlertService.error(title: "Shared ride".tr(), text: block.tr());
+      return;
+    }
     if (selectedVehicleType == null || selectedPaymentMethod == null) {
       AlertService.error(
         title: "Shared ride".tr(),
