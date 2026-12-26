@@ -140,3 +140,29 @@ Future<String?> askCorporateReason(BuildContext context, {required String title}
   );
   return result;
 }
+
+/// Ask for one line of text (names, references). Returns null when cancelled or empty.
+Future<String?> askCorporateText(BuildContext context, {required String title, String? hint, String? initial}) async {
+  final controller = TextEditingController(text: initial ?? "");
+  final result = await showDialog<String>(
+    context: context,
+    builder: (ctx) => AlertDialog(
+      title: Text(title),
+      content: TextField(controller: controller, decoration: InputDecoration(hintText: hint)),
+      actions: [
+        TextButton(onPressed: () => Navigator.of(ctx).pop(), child: Text("Cancel".tr())),
+        TextButton(
+          onPressed: () {
+            final t = controller.text.trim();
+            if (t.isNotEmpty) Navigator.of(ctx).pop(t);
+          },
+          child: Text("Save".tr()),
+        ),
+      ],
+    ),
+  );
+  return result;
+}
+
+/// Section title used on the company management screens.
+Widget corporateSection(String title) => title.text.semiBold.lg.make().pOnly(top: 16, bottom: 8);

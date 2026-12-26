@@ -52,25 +52,41 @@ class CorporateHomePage extends StatelessWidget {
       padding: const EdgeInsets.all(16),
       children: [
         ...vm.invitations.map((inv) => _invitation(vm, inv).pOnly(bottom: 12)),
-        if (vm.memberships.isEmpty && vm.invitations.isEmpty) _noCompany(),
+        if (vm.memberships.isEmpty && vm.invitations.isEmpty) _noCompany(vm),
         if (vm.memberships.length > 1) _companySwitcher(vm),
         if (vm.selected != null) ..._company(vm, vm.selected!),
       ],
     );
   }
 
-  Widget _noCompany() {
-    return CorporateCard(
-      child: VStack([
-        "No company account".tr().text.semiBold.lg.make(),
-        UiSpacer.verticalSpace(space: 6),
-        "When your employer adds you on Tendo, the invitation appears here. It must be sent to the phone number on this Tendo account."
-            .tr()
-            .text
-            .gray600
-            .make(),
-      ]),
-    );
+  Widget _noCompany(CorporateHomeViewModel vm) {
+    return VStack([
+      CorporateCard(
+        child: VStack([
+          "No company account".tr().text.semiBold.lg.make(),
+          UiSpacer.verticalSpace(space: 6),
+          "When your employer adds you on Tendo, the invitation appears here. It must be sent to the phone number on this Tendo account."
+              .tr()
+              .text
+              .gray600
+              .make(),
+        ]),
+      ),
+      UiSpacer.verticalSpace(space: 12),
+      CorporateCard(
+        child: VStack([
+          "Run a company?".tr().text.semiBold.lg.make(),
+          UiSpacer.verticalSpace(space: 6),
+          "Register it for company-paid trips: add employees, set budgets and approve trips. Tendo reviews every company before trips can be booked."
+              .tr()
+              .text
+              .gray600
+              .make(),
+          UiSpacer.verticalSpace(space: 10),
+          CustomButton(title: "Register your company".tr(), onPressed: vm.openRegister).h(44),
+        ]),
+      ),
+    ]);
   }
 
   Widget _invitation(CorporateHomeViewModel vm, CorporateInvitation inv) {
@@ -126,6 +142,15 @@ class CorporateHomePage extends StatelessWidget {
           color: Colors.orange.withOpacity(0.1),
           child: reason.text.make(),
         ).pOnly(bottom: 12),
+      if (m.canManageAnything) ...[
+        CustomButton(
+          title: "Manage company".tr(),
+          icon: Icons.admin_panel_settings_rounded,
+          color: Colors.blueGrey,
+          onPressed: vm.openManage,
+        ).h(44),
+        UiSpacer.verticalSpace(space: 10),
+      ],
       CustomButton(
         title: "Book a company-paid trip".tr(),
         icon: Icons.local_taxi_rounded,

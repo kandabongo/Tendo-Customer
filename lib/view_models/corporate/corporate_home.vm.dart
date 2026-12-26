@@ -7,6 +7,8 @@ import 'package:fuodz/services/alert.service.dart';
 import 'package:fuodz/view_models/base.view_model.dart';
 import 'package:fuodz/views/pages/corporate/corporate_approvals.page.dart';
 import 'package:fuodz/views/pages/corporate/corporate_booking.page.dart';
+import 'package:fuodz/views/pages/corporate/corporate_manage.page.dart';
+import 'package:fuodz/views/pages/corporate/corporate_register.page.dart';
 import 'package:fuodz/views/pages/corporate/corporate_recurring.page.dart';
 import 'package:fuodz/views/pages/corporate/corporate_trips.page.dart';
 import 'package:localize_and_translate/localize_and_translate.dart';
@@ -137,6 +139,15 @@ class CorporateHomeViewModel extends MyBaseViewModel {
     viewContext
         .push((_) => CorporateApprovalsPage(membership: selected!))
         .then((_) => initialise());
+  }
+
+  void openRegister() {
+    viewContext.push((_) => const CorporateRegisterPage()).then((_) => initialise());
+  }
+
+  void openManage() {
+    if (selected == null) return;
+    viewContext.push((_) => CorporateManagePage(membership: selected!)).then((_) => initialise());
   }
 
   void openRecurring() {

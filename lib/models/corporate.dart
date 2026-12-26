@@ -63,6 +63,19 @@ class CorporateMembership {
   bool get canBook => isActive && permissions.contains("book_services");
   bool get canApprove => isActive && permissions.contains("approve_bookings");
   bool get canManageMembers => isActive && permissions.contains("manage_members");
+  bool has(String permission) => isActive && permissions.contains(permission);
+
+  /// Any company-management permission (owner, admins, managers) — shows "Manage company".
+  bool get canManageAnything => const [
+        "manage_company",
+        "manage_branches",
+        "manage_departments",
+        "manage_members",
+        "manage_finance",
+        "view_finance",
+        "manage_transport",
+        "view_reports",
+      ].any(has);
 
   factory CorporateMembership.fromJson(dynamic json) {
     final j = _map(json);
