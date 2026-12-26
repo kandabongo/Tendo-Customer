@@ -16,11 +16,18 @@ import 'package:localize_and_translate/localize_and_translate.dart';
 /// it displays exactly what the quote returns (including a straight-line
 /// fallback disclosure) and the backend re-validates everything at booking.
 class SharedRouteBookingViewModel extends MyBaseViewModel {
-  SharedRouteBookingViewModel(BuildContext context, this.routeId) {
+  SharedRouteBookingViewModel(
+    BuildContext context,
+    this.routeId, {
+    this.initialPickupStopId,
+    this.initialDropoffStopId,
+  }) {
     viewContext = context;
   }
 
   final int routeId;
+  final int? initialPickupStopId;
+  final int? initialDropoffStopId;
   final SharedRideRequest _request = SharedRideRequest();
   final PaymentMethodRequest _paymentRequest = PaymentMethodRequest();
 
@@ -43,6 +50,10 @@ class SharedRouteBookingViewModel extends MyBaseViewModel {
       route = await _request.routeDetails(routeId);
       if (route == null) {
         lastError = "This route is not available.".tr();
+      } else {
+        // Suggested stops (from the customer's own pickup/destination).
+        pickupStop = stopById(route!.stops, initialPickupStopId);
+        dropoffStop = stopById(route!.stops, initialDropoffStopId);
       }
     } catch (error) {
       lastError = "$error";
@@ -50,6 +61,16 @@ class SharedRouteBookingViewModel extends MyBaseViewModel {
     }
     setBusy(false);
     notifyListeners();
+    if (pickupStop != null && dropoffStop != null) _maybeQuote();
+  }
+
+  /// The stop with [id] in [stops], or null (unknown id or none given).
+  static SharedRouteStop? stopById(List<SharedRouteStop> stops, int? id) {
+    if (id == null) return null;
+    for (final s in stops) {
+      if (s.id == id) return s;
+    }
+    return null;
   }
 
   // ---------- selection (client-side UX only; server is authoritative) ----------

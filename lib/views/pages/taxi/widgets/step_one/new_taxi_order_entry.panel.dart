@@ -3,7 +3,6 @@ import 'package:flutter_icons/flutter_icons.dart';
 import 'package:fuodz/utils/ui_spacer.dart';
 import 'package:fuodz/view_models/taxi.vm.dart';
 import 'package:fuodz/view_models/taxi_new_order_location_entry.vm.dart';
-import 'package:fuodz/views/pages/taxi/widgets/shared/shared_routes_entry.button.dart';
 import 'package:fuodz/views/pages/taxi/widgets/step_one/new_taxi_order_schedule.view.dart';
 import 'package:fuodz/views/pages/taxi/widgets/step_one/new_taxi_pick_on_map.view.dart';
 import 'package:fuodz/widgets/busy_indicator.dart';
@@ -46,9 +45,9 @@ class NewTaxiOrderEntryPanel extends StatelessWidget {
                           ]),
 
                           UiSpacer.verticalSpace(),
-                          //route-based shared rides entry (self-gating: renders
-                          //nothing unless routes are enabled server-side)
-                          const SharedRoutesEntryButton(),
+                          // Fixed routes are now suggested automatically in the
+                          // Shared Ride section once pickup + destination are set
+                          // (SharedRouteSuggestion), with a "See all" link there.
                           //schedule order
                           NewTaxiOrderScheduleView(taxiNewOrderViewModel),
                           //entry

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:fuodz/views/pages/taxi/widgets/shared/shared_route_suggestion.dart';
 import 'package:fuodz/utils/ui_spacer.dart';
 import 'package:fuodz/view_models/taxi.vm.dart';
 import 'package:fuodz/view_models/taxi_new_order_summary.vm.dart';
@@ -61,6 +62,7 @@ class NewTaxiOrderSummaryPanel extends StatelessWidget {
                   onChanged: vm.selectRideType,
                 ),
                 // Shared fare, loading, or error+retry — never the private price.
+                SharedRouteSuggestion(vm),
                 SharedQuoteSection(vm),
                 UiSpacer.vSpace(8),
               ],

@@ -15,15 +15,29 @@ import 'package:velocity_x/velocity_x.dart';
 /// disclosure when applicable), then confirm. The backend re-validates and
 /// prices everything; the app only displays and submits stop ids.
 class SharedRouteDetailsPage extends StatelessWidget {
-  const SharedRouteDetailsPage({required this.routeId, Key? key})
-      : super(key: key);
+  const SharedRouteDetailsPage({
+    required this.routeId,
+    this.initialPickupStopId,
+    this.initialDropoffStopId,
+    Key? key,
+  }) : super(key: key);
 
   final int routeId;
+
+  /// Stops suggested for the customer's own pickup/destination (from the
+  /// route search). Pre-selected so the customer can book in one step.
+  final int? initialPickupStopId;
+  final int? initialDropoffStopId;
 
   @override
   Widget build(BuildContext context) {
     return ViewModelBuilder<SharedRouteBookingViewModel>.reactive(
-      viewModelBuilder: () => SharedRouteBookingViewModel(context, routeId),
+      viewModelBuilder: () => SharedRouteBookingViewModel(
+        context,
+        routeId,
+        initialPickupStopId: initialPickupStopId,
+        initialDropoffStopId: initialDropoffStopId,
+      ),
       onViewModelReady: (vm) => vm.initialise(),
       builder: (context, vm, child) {
         final route = vm.route;
