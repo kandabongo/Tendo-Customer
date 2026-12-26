@@ -100,9 +100,9 @@ class CorporateEmployeesViewModel extends MyBaseViewModel {
   Future<void> toggleTransport(CorporateMemberRow m) {
     final current = m.services;
     final hasTransport = current == null || current.contains("transport");
-    final next = hasTransport
-        ? (current ?? ["transport", "assist"]).where((s) => s != "transport").toList()
-        : [...(current ?? []), "transport"];
+    final List<String> next = hasTransport
+        ? (current ?? const <String>["transport", "assist"]).where((s) => s != "transport").toList()
+        : <String>[...current, "transport"];
     return _run(() => _request.setServices(m.id, next), hasTransport ? "Company transport turned off".tr() : "Company transport turned on".tr());
   }
 

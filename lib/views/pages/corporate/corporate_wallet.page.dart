@@ -3,7 +3,6 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:fuodz/models/corporate.dart';
-import 'package:fuodz/models/corporate_admin.dart';
 import 'package:fuodz/utils/corporate_admin_rules.dart';
 import 'package:fuodz/utils/corporate_rules.dart';
 import 'package:fuodz/view_models/corporate/corporate_wallet.vm.dart';
