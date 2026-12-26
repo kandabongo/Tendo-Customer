@@ -9,10 +9,11 @@ class SharedRideKind {
   const SharedRideKind(this.title, this.subtitle, this.isFixedRoute);
 }
 
-SharedRideKind sharedRideKind({String? routeName, String? boardAt, String? getOffAt}) {
+SharedRideKind sharedRideKind(
+    {String? routeName, String? boardAt, String? getOffAt, bool fixedRoute = false}) {
   String? clean(String? s) => (s == null || s.trim().isEmpty) ? null : s.trim();
   final name = clean(routeName);
-  if (name == null) {
+  if (name == null && !fixedRoute) {
     return const SharedRideKind(
         "Flexible shared ride", "Door to door, shared with riders going your way", false);
   }
@@ -21,5 +22,6 @@ SharedRideKind sharedRideKind({String? routeName, String? boardAt, String? getOf
     if (board != null) "Board at $board",
     if (off != null) "get off at $off",
   ];
-  return SharedRideKind("Fixed route · $name", parts.isEmpty ? null : parts.join(", "), true);
+  final title = name == null ? "Fixed route" : "Fixed route · $name";
+  return SharedRideKind(title, parts.isEmpty ? null : parts.join(", "), true);
 }

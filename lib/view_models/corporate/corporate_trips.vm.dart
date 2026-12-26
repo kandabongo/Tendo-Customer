@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:fuodz/utils/corporate_rules.dart';
 import 'package:fuodz/extensions/context.dart';
 import 'package:fuodz/models/corporate.dart';
 import 'package:fuodz/requests/corporate.request.dart';
@@ -54,7 +55,13 @@ class CorporateTripsViewModel extends MyBaseViewModel {
 
   Future<void> open(CorporateBooking b) async {
     if (!b.isTaxi && b.sharedTripId != null) {
-      await viewContext.push((_) => SharedRideTrackingPage(tripId: b.sharedTripId!));
+      final fixed = b.mode == kCorporateModeSharedRoute;
+      await viewContext.push((_) => SharedRideTrackingPage(
+            tripId: b.sharedTripId!,
+            fixedRoute: fixed,
+            boardAt: fixed ? b.pickupAddress : null,
+            getOffAt: fixed ? b.dropoffAddress : null,
+          ));
       return;
     }
     if (b.orderId == null) return;

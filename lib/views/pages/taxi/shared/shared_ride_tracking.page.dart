@@ -28,6 +28,7 @@ class SharedRideTrackingPage extends StatelessWidget {
     this.routeName,
     this.boardAt,
     this.getOffAt,
+    this.fixedRoute = false,
     Key? key,
   }) : super(key: key);
 
@@ -38,6 +39,10 @@ class SharedRideTrackingPage extends StatelessWidget {
   final String? boardAt;
   final String? getOffAt;
 
+  /// A fixed-route trip whose route name is not known here (e.g. reopened
+  /// from the Corporate trip list).
+  final bool fixedRoute;
+
   @override
   Widget build(BuildContext context) {
     return ViewModelBuilder<SharedRideTrackingViewModel>.reactive(
@@ -45,7 +50,7 @@ class SharedRideTrackingPage extends StatelessWidget {
       onViewModelReady: (vm) => vm.initialise(),
       builder: (context, vm, child) {
         final kind = sharedRideKind(
-            routeName: routeName, boardAt: boardAt, getOffAt: getOffAt);
+            routeName: routeName, boardAt: boardAt, getOffAt: getOffAt, fixedRoute: fixedRoute);
         return BasePage(
           title: (kind.isFixedRoute ? "Fixed route" : "Shared Ride").tr(),
           showAppBar: true,

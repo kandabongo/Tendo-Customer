@@ -24,4 +24,11 @@ void main() {
     expect(k.isFixedRoute, isTrue);
     expect(k.subtitle, isNull);
   });
+
+  test('fixed route with unknown name (Corporate trip list) is still fixed', () {
+    final k = sharedRideKind(fixedRoute: true, boardAt: "Chelston", getOffAt: "Town Centre");
+    expect(k.isFixedRoute, isTrue);
+    expect(k.title, "Fixed route");
+    expect(k.subtitle, "Board at Chelston, get off at Town Centre");
+  });
 }
