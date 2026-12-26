@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:fuodz/utils/shared_ride_kind.dart';
 import 'package:flutter_icons/flutter_icons.dart';
 import 'package:flutter_rating_bar/flutter_rating_bar.dart';
 import 'package:fuodz/constants/app_colors.dart';
@@ -22,10 +23,20 @@ import 'package:velocity_x/velocity_x.dart';
 /// driver details, ETA, the current (server-authoritative) trip status, and an
 /// aggregate co-rider progress line. Read-only: it never mutates trip state.
 class SharedRideTrackingPage extends StatelessWidget {
-  const SharedRideTrackingPage({required this.tripId, Key? key})
-      : super(key: key);
+  const SharedRideTrackingPage({
+    required this.tripId,
+    this.routeName,
+    this.boardAt,
+    this.getOffAt,
+    Key? key,
+  }) : super(key: key);
 
   final int tripId;
+
+  /// Set only for FIXED-ROUTE bookings (the status API has no route details).
+  final String? routeName;
+  final String? boardAt;
+  final String? getOffAt;
 
   @override
   Widget build(BuildContext context) {
@@ -33,8 +44,10 @@ class SharedRideTrackingPage extends StatelessWidget {
       viewModelBuilder: () => SharedRideTrackingViewModel(context, tripId),
       onViewModelReady: (vm) => vm.initialise(),
       builder: (context, vm, child) {
+        final kind = sharedRideKind(
+            routeName: routeName, boardAt: boardAt, getOffAt: getOffAt);
         return BasePage(
-          title: "Shared Ride".tr(),
+          title: (kind.isFixedRoute ? "Fixed route" : "Shared Ride").tr(),
           showAppBar: true,
           showLeadingAction: true,
           isLoading: vm.isBusy && vm.status == null,
@@ -50,6 +63,41 @@ class SharedRideTrackingPage extends StatelessWidget {
                 markers: vm.mapMarkers,
                 polylines: Set<Polyline>.of(vm.polylines.values),
                 onMapCreated: vm.setMapController,
+              ),
+
+              // fixed route vs flexible shared ride, always visible
+              Positioned(
+                top: 8,
+                left: 12,
+                right: 12,
+                child: Material(
+                  elevation: 2,
+                  borderRadius: BorderRadius.circular(10),
+                  color: kind.isFixedRoute
+                      ? const Color(0xFF0D47A1)
+                      : const Color(0xFF1B5E20),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                    child: Row(children: [
+                      Icon(kind.isFixedRoute ? Icons.alt_route_rounded : Icons.people_alt_rounded,
+                          color: Colors.white, size: 20),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(kind.title.tr(),
+                                style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700)),
+                            if (kind.subtitle != null)
+                              Text(kind.subtitle!.tr(),
+                                  style: const TextStyle(color: Colors.white, fontSize: 12)),
+                          ],
+                        ),
+                      ),
+                    ]),
+                  ),
+                ),
               ),
 
               // status + driver card + cancel

@@ -277,7 +277,13 @@ class CorporateBookingViewModel extends MyBaseViewModel {
 
   Future<void> openTracking(CorporateBooking b) async {
     if (!b.isTaxi && b.sharedTripId != null) {
-      await viewContext.push((_) => SharedRideTrackingPage(tripId: b.sharedTripId!));
+      final fixed = b.mode == kCorporateModeSharedRoute;
+      await viewContext.push((_) => SharedRideTrackingPage(
+            tripId: b.sharedTripId!,
+            routeName: fixed ? route?.name : null,
+            boardAt: fixed ? pickupStop?.name : null,
+            getOffAt: fixed ? dropoffStop?.name : null,
+          ));
       viewContext.pop();
       return;
     }

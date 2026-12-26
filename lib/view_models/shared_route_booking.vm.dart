@@ -190,7 +190,12 @@ class SharedRouteBookingViewModel extends MyBaseViewModel {
       // trip updates). It owns its own polling.
       if (booking.sharedTripId != null) {
         viewContext.push(
-          (_) => SharedRideTrackingPage(tripId: booking.sharedTripId!),
+          (_) => SharedRideTrackingPage(
+            tripId: booking.sharedTripId!,
+            routeName: route?.name,
+            boardAt: pickupStop?.name,
+            getOffAt: dropoffStop?.name,
+          ),
         );
       }
     } catch (error) {
