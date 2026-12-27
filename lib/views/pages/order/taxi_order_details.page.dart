@@ -13,6 +13,7 @@ import 'package:fuodz/views/pages/order/widgets/order_driver_info.view.dart';
 import 'package:fuodz/views/pages/order/widgets/taxi_order_trip_verification.view.dart';
 import 'package:fuodz/views/pages/order/widgets/order_details_card.dart';
 import 'package:fuodz/widgets/base.page.dart';
+import 'package:fuodz/views/pages/taxi/widgets/shared/shared_ride_label.dart';
 import 'package:fuodz/widgets/buttons/custom_button.dart';
 import 'package:fuodz/widgets/cards/order_summary.dart';
 import 'package:localize_and_translate/localize_and_translate.dart';
@@ -63,6 +64,12 @@ class _TaxiOrderDetailPageState extends State<TaxiOrderDetailPage> {
                 TaxiTripMapPreview(vm.order),
 
                 VStack([
+                  // shared rides: fixed route / flexible + reopen live tracking
+                  if (vm.order.isSharedRide)
+                    OrderDetailsCard(
+                      child: SharedRideLabel(vm.order, showTrackButton: true),
+                    ),
+
                   //basic info
                   OrderDetailsCard(child: BasicTaxiTripInfoView(vm.order)),
 

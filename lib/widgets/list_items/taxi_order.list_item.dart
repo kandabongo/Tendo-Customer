@@ -8,6 +8,7 @@ import 'package:fuodz/extensions/string.dart';
 import 'package:fuodz/models/order.dart';
 import 'package:fuodz/utils/ui_spacer.dart';
 import 'package:fuodz/widgets/currency_hstack.dart';
+import 'package:fuodz/views/pages/taxi/widgets/shared/shared_ride_label.dart';
 import 'package:localize_and_translate/localize_and_translate.dart';
 import 'package:velocity_x/velocity_x.dart';
 
@@ -34,6 +35,8 @@ class TaxiOrderListItem extends StatelessWidget {
         //
         VStack(
           [
+            // shared rides: fixed route / flexible (nothing for private taxi)
+            if (order.isSharedRide) SharedRideLabel(order).pOnly(bottom: 10),
             //
             HStack(
               [

@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:fuodz/utils/corporate_rules.dart';
 import 'package:fuodz/extensions/context.dart';
 import 'package:fuodz/models/corporate.dart';
 import 'package:fuodz/requests/corporate.request.dart';
@@ -8,6 +7,7 @@ import 'package:fuodz/services/alert.service.dart';
 import 'package:fuodz/view_models/base.view_model.dart';
 import 'package:fuodz/views/pages/order/taxi_order_details.page.dart';
 import 'package:fuodz/views/pages/taxi/shared/shared_ride_tracking.page.dart';
+import 'package:fuodz/utils/shared_ride_identity.dart';
 import 'package:localize_and_translate/localize_and_translate.dart';
 
 /// TENDO CORPORATE — the employee's company-paid trips: status, what the company paid, cancel.
@@ -55,12 +55,12 @@ class CorporateTripsViewModel extends MyBaseViewModel {
 
   Future<void> open(CorporateBooking b) async {
     if (!b.isTaxi && b.sharedTripId != null) {
-      final fixed = b.mode == kCorporateModeSharedRoute;
+      // mode comes from the server, so this is authoritative for company trips
+      final identity = identityForCorporateMode(b.mode,
+          boardAt: b.pickupAddress, getOffAt: b.dropoffAddress);
       await viewContext.push((_) => SharedRideTrackingPage(
             tripId: b.sharedTripId!,
-            fixedRoute: fixed,
-            boardAt: fixed ? b.pickupAddress : null,
-            getOffAt: fixed ? b.dropoffAddress : null,
+            identity: identity,
           ));
       return;
     }

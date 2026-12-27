@@ -1,3 +1,5 @@
+import 'package:fuodz/utils/shared_ride_identity.dart';
+
 /// SHARED RIDES (customer) — the dispatch outcome AND live-tracking payload for a
 /// booked trip, exactly as `GET /taxi/shared/trip/{id}/status` returns it.
 /// The backend is authoritative; the app only renders these states.
@@ -18,6 +20,10 @@ class SharedTripStatus {
   final SharedTripMe? me;
   final SharedTripProgress? trip;
 
+  /// Fixed route or flexible, when the backend says (additive `ride_kind` +
+  /// `route` fields). Null on backends that do not send them.
+  final SharedRideIdentity? identity;
+
   SharedTripStatus({
     required this.outcome,
     this.tripStatus,
@@ -25,7 +31,22 @@ class SharedTripStatus {
     this.driver,
     this.me,
     this.trip,
+    this.identity,
   });
+
+  /// Parse the additive route-identity fields. Unknown or missing -> null.
+  static SharedRideIdentity? parseIdentity(Map<String, dynamic> j) {
+    final kind = j["ride_kind"]?.toString();
+    if (kind == "flexible") return const SharedRideIdentity.flexible();
+    if (kind != "fixed_route") return null;
+    final r = j["route"] is Map ? Map<String, dynamic>.from(j["route"]) : <String, dynamic>{};
+    String? stopName(dynamic v) => v is Map && v["name"] != null ? "${v["name"]}" : null;
+    return SharedRideIdentity.fixed(
+      routeName: r["name"]?.toString(),
+      boardAt: stopName(r["pickup_stop"]),
+      getOffAt: stopName(r["dropoff_stop"]),
+    );
+  }
 
   static double? _dn(dynamic v) {
     if (v == null) return null;
@@ -54,6 +75,7 @@ class SharedTripStatus {
       trip: j["trip"] is Map
           ? SharedTripProgress.fromJson(Map<String, dynamic>.from(j["trip"]))
           : null,
+      identity: parseIdentity(j),
     );
   }
 

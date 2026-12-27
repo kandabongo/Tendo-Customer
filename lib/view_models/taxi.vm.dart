@@ -28,6 +28,7 @@ import 'package:localize_and_translate/localize_and_translate.dart';
 import 'package:velocity_x/velocity_x.dart';
 import 'package:fuodz/views/pages/taxi/shared/shared_ride_tracking.page.dart';
 import 'package:fuodz/utils/shared_schedule_rule.dart';
+import 'package:fuodz/utils/shared_ride_identity.dart';
 
 class TaxiViewModel extends TripTaxiViewModel {
   //
@@ -369,8 +370,12 @@ class TaxiViewModel extends TripTaxiViewModel {
       // start SharedStatusService here (that would double-poll /status).
       // Falls back to a polled alert only if no trip id came back.
       if (booking.sharedTripId != null) {
+        // remember it was a FLEXIBLE ride so history/tracking never mislabel it
+        const identity = SharedRideIdentity.flexible();
+        SharedRideIdentityStore.save(booking.sharedTripId, identity);
         viewContext.nextPage(
-          SharedRideTrackingPage(tripId: booking.sharedTripId!),
+          SharedRideTrackingPage(
+              tripId: booking.sharedTripId!, identity: identity),
         );
       } else {
         _trackSharedStatus(booking.sharedTripId);

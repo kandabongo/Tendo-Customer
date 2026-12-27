@@ -9,6 +9,7 @@ import 'package:fuodz/view_models/base.view_model.dart';
 import 'package:fuodz/views/pages/taxi/shared/shared_ride_tracking.page.dart';
 import 'package:fuodz/views/shared/payment_method_selection.page.dart';
 import 'package:localize_and_translate/localize_and_translate.dart';
+import 'package:fuodz/utils/shared_ride_identity.dart';
 
 /// ROUTE-BASED SHARED RIDES — customer booking view model for a single fixed
 /// route: choose pickup/drop-off stops + seats, fetch a SERVER-authoritative
@@ -189,12 +190,17 @@ class SharedRouteBookingViewModel extends MyBaseViewModel {
       // Reuse the existing dispatch/tracking screen (searching -> assigned ->
       // trip updates). It owns its own polling.
       if (booking.sharedTripId != null) {
+        // remember it was a FIXED-ROUTE ride (route + stops) for later reopening
+        final identity = SharedRideIdentity.fixed(
+          routeName: route?.name,
+          boardAt: pickupStop?.name,
+          getOffAt: dropoffStop?.name,
+        );
+        SharedRideIdentityStore.save(booking.sharedTripId, identity);
         viewContext.push(
           (_) => SharedRideTrackingPage(
             tripId: booking.sharedTripId!,
-            routeName: route?.name,
-            boardAt: pickupStop?.name,
-            getOffAt: dropoffStop?.name,
+            identity: identity,
           ),
         );
       }

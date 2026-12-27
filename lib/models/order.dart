@@ -75,6 +75,8 @@ class Order {
     this.photo,
     this.attachments,
     this.fees,
+    this.rideType,
+    this.sharedTripId,
   });
 
   int id;
@@ -133,6 +135,12 @@ class Order {
   List<OrderAttachment>? attachments;
   List<OrderFee>? fees;
 
+  /// SHARED RIDES: `ride_type` ("private" | "shared") and `shared_trip_id`
+  /// columns the backend already returns on orders. Null on older data.
+  String? rideType;
+  int? sharedTripId;
+  bool get isSharedRide => rideType == "shared" || sharedTripId != null;
+
   factory Order.fromJson(dynamic json) {
     //parse fees
     dynamic fees = json["fees"];
@@ -151,6 +159,10 @@ class Order {
 
     return Order(
       id: json["id"] == null ? null : json["id"],
+      rideType: json["ride_type"]?.toString(),
+      sharedTripId: json["shared_trip_id"] is num
+          ? (json["shared_trip_id"] as num).toInt()
+          : int.tryParse("${json["shared_trip_id"] ?? ""}"),
       canRate: json["can_rate"] == null ? null : json["can_rate"],
       isCancellable: json["can_cancel"] == null ? null : json["can_cancel"],
       rateDriver:
@@ -334,6 +346,8 @@ class Order {
             ? []
             : List<dynamic>.from(orderStops!.map((x) => x.toJson())),
     "user": user.toJson(),
+    "ride_type": rideType,
+    "shared_trip_id": sharedTripId,
     "driver": driver?.toJson(),
     "delivery_address": deliveryAddress?.toJson(),
     "payment_method": paymentMethod?.toJson(),
@@ -404,6 +418,8 @@ class Order {
     this.statuses = other.statuses;
     this.photo = other.photo;
     this.attachments = other.attachments;
+    this.rideType = other.rideType;
+    this.sharedTripId = other.sharedTripId;
     this.fees = other.fees;
   }
 

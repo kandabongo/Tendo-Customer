@@ -18,6 +18,7 @@ import 'package:fuodz/view_models/base.view_model.dart';
 import 'package:fuodz/views/pages/order/taxi_order_details.page.dart';
 import 'package:fuodz/views/pages/taxi/shared/shared_ride_tracking.page.dart';
 import 'package:localize_and_translate/localize_and_translate.dart';
+import 'package:fuodz/utils/shared_ride_identity.dart';
 
 /// TENDO CORPORATE — book a company-paid trip. The employee picks the trip; the SERVER prices it
 /// (fixed taxi fare = the quote), checks company policy, budget and funds, and either confirms,
@@ -277,12 +278,16 @@ class CorporateBookingViewModel extends MyBaseViewModel {
 
   Future<void> openTracking(CorporateBooking b) async {
     if (!b.isTaxi && b.sharedTripId != null) {
-      final fixed = b.mode == kCorporateModeSharedRoute;
+      final identity = identityForCorporateMode(b.mode,
+          routeName: route?.name,
+          boardAt: pickupStop?.name,
+          getOffAt: dropoffStop?.name);
+      if (identity != null) {
+        SharedRideIdentityStore.save(b.sharedTripId, identity);
+      }
       await viewContext.push((_) => SharedRideTrackingPage(
             tripId: b.sharedTripId!,
-            routeName: fixed ? route?.name : null,
-            boardAt: fixed ? pickupStop?.name : null,
-            getOffAt: fixed ? dropoffStop?.name : null,
+            identity: identity,
           ));
       viewContext.pop();
       return;

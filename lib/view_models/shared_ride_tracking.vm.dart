@@ -12,6 +12,7 @@ import 'package:fuodz/requests/shared_ride.request.dart';
 import 'package:fuodz/requests/taxi.request.dart';
 import 'package:fuodz/services/alert.service.dart';
 import 'package:fuodz/services/order_driver_location_websocket.service.dart';
+import 'package:fuodz/utils/shared_ride_identity.dart';
 import 'package:fuodz/view_models/base.view_model.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'package:flutter_polyline_points/flutter_polyline_points.dart';
@@ -32,11 +33,19 @@ import 'package:url_launcher/url_launcher_string.dart';
 /// server-authoritative. It never books, pays, or mutates the trip; it polls and
 /// renders. No private-taxi completion/payment path is touched.
 class SharedRideTrackingViewModel extends MyBaseViewModel {
-  SharedRideTrackingViewModel(BuildContext context, this.tripId) {
+  SharedRideTrackingViewModel(BuildContext context, this.tripId,
+      {this.callerIdentity}) {
     this.viewContext = context;
   }
 
   final int tripId;
+
+  /// Fixed route / flexible as known by the screen that opened this trip.
+  final SharedRideIdentity? callerIdentity;
+
+  /// What is shown: server first, then the opener, then this phone's record.
+  SharedRideIdentity? identity;
+  SharedRideIdentity? _stored;
 
   final SharedRideRequest _request = SharedRideRequest();
   final TaxiRequest _taxiRequest = TaxiRequest();
@@ -92,7 +101,26 @@ class SharedRideTrackingViewModel extends MyBaseViewModel {
   );
 
   // ---- lifecycle --------------------------------------------------------
+  Future<void> _loadIdentity() async {
+    _stored = await SharedRideIdentityStore.load(tripId);
+    _applyIdentity();
+  }
+
+  void _applyIdentity({SharedRideIdentity? server}) {
+    final next = resolveSharedRideIdentity(
+        server: server, caller: callerIdentity, stored: _stored);
+    if (next != null && next != _stored) {
+      _stored = next;
+      SharedRideIdentityStore.save(tripId, next);
+    }
+    if (next != identity) {
+      identity = next;
+      if (!_disposed) notifyListeners();
+    }
+  }
+
   void initialise() {
+    _loadIdentity();
     setBusy(true);
     _poll(); // immediate
     _pollTimer = Timer.periodic(const Duration(seconds: 5), (_) => _poll());
@@ -184,6 +212,7 @@ class SharedRideTrackingViewModel extends MyBaseViewModel {
       if (_disposed) return;
       status = s;
       setBusy(false);
+      _applyIdentity(server: s.identity);
 
       _ensureMyMarkers();
       _maybeDrawPolyline();

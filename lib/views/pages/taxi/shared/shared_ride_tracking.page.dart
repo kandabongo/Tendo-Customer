@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:fuodz/utils/shared_ride_kind.dart';
+import 'package:fuodz/utils/shared_ride_identity.dart';
 import 'package:flutter_icons/flutter_icons.dart';
 import 'package:flutter_rating_bar/flutter_rating_bar.dart';
 import 'package:fuodz/constants/app_colors.dart';
@@ -25,32 +25,25 @@ import 'package:velocity_x/velocity_x.dart';
 class SharedRideTrackingPage extends StatelessWidget {
   const SharedRideTrackingPage({
     required this.tripId,
-    this.routeName,
-    this.boardAt,
-    this.getOffAt,
-    this.fixedRoute = false,
+    this.identity,
     Key? key,
   }) : super(key: key);
 
   final int tripId;
 
-  /// Set only for FIXED-ROUTE bookings (the status API has no route details).
-  final String? routeName;
-  final String? boardAt;
-  final String? getOffAt;
-
-  /// A fixed-route trip whose route name is not known here (e.g. reopened
-  /// from the Corporate trip list).
-  final bool fixedRoute;
+  /// Fixed route or flexible, when the opening screen knows. Null is fine:
+  /// the screen then uses the server's answer or what this phone saved, and
+  /// shows a neutral "Shared ride" rather than guessing.
+  final SharedRideIdentity? identity;
 
   @override
   Widget build(BuildContext context) {
     return ViewModelBuilder<SharedRideTrackingViewModel>.reactive(
-      viewModelBuilder: () => SharedRideTrackingViewModel(context, tripId),
+      viewModelBuilder: () =>
+          SharedRideTrackingViewModel(context, tripId, callerIdentity: identity),
       onViewModelReady: (vm) => vm.initialise(),
       builder: (context, vm, child) {
-        final kind = sharedRideKind(
-            routeName: routeName, boardAt: boardAt, getOffAt: getOffAt, fixedRoute: fixedRoute);
+        final kind = sharedRideKindFor(vm.identity);
         return BasePage(
           title: (kind.isFixedRoute ? "Fixed route" : "Shared Ride").tr(),
           showAppBar: true,
@@ -78,9 +71,11 @@ class SharedRideTrackingPage extends StatelessWidget {
                 child: Material(
                   elevation: 2,
                   borderRadius: BorderRadius.circular(10),
-                  color: kind.isFixedRoute
-                      ? const Color(0xFF0D47A1)
-                      : const Color(0xFF1B5E20),
+                  color: vm.identity == null
+                      ? const Color(0xFF455A64) // kind not known: neutral
+                      : kind.isFixedRoute
+                          ? const Color(0xFF0D47A1)
+                          : const Color(0xFF1B5E20),
                   child: Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                     child: Row(children: [
