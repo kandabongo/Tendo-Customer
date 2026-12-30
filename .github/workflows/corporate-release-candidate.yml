@@ -1,5 +1,5 @@
 name: Corporate release candidate - signed AAB (DRAFT, not published)
-# Builds the verified Corporate release commit 681a04f9d8c408f35ebbaa806aff7a1480d01850 with the repository's
+# Builds the verified Corporate release commit f1eac45d8fb3390648146078d976db2bcb2550dc with the repository's
 # existing release-signing secrets. Output: signed AAB + APK attached to a
 # DRAFT GitHub release (repository collaborators only). Nothing is sent to
 # Google Play. Triggered only by pushes to this ci/ branch.
@@ -12,7 +12,7 @@ jobs:
   release-candidate:
     runs-on: ubuntu-latest
     env:
-      BUILD_SHA: "681a04f9d8c408f35ebbaa806aff7a1480d01850"
+      BUILD_SHA: "f1eac45d8fb3390648146078d976db2bcb2550dc"
       EXPECT_PKG: "com.tendo.customer"
       EXPECT_VC: "120"
       REF_TAG: "assist-fix-71"
