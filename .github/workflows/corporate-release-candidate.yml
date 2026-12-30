@@ -1,5 +1,5 @@
 name: Corporate release candidate - signed AAB (DRAFT, not published)
-# Builds the verified Corporate release commit f1eac45d8fb3390648146078d976db2bcb2550dc with the repository's
+# Builds the verified Corporate release commit 9e21f439c4443718243e37ec8682c9654286dab9 with the repository's
 # existing release-signing secrets. Output: signed AAB + APK attached to a
 # DRAFT GitHub release (repository collaborators only). Nothing is sent to
 # Google Play. Triggered only by pushes to this ci/ branch.
@@ -12,9 +12,9 @@ jobs:
   release-candidate:
     runs-on: ubuntu-latest
     env:
-      BUILD_SHA: "f1eac45d8fb3390648146078d976db2bcb2550dc"
+      BUILD_SHA: "9e21f439c4443718243e37ec8682c9654286dab9"
       EXPECT_PKG: "com.tendo.customer"
-      EXPECT_VC: "120"
+      EXPECT_VC: "122"
       REF_TAG: "assist-fix-71"
     steps:
       - uses: actions/checkout@v4
@@ -24,7 +24,7 @@ jobs:
       - name: Commit is the verified Corporate release commit
         run: |
           test "$(git rev-parse HEAD)" = "$BUILD_SHA"
-          git branch -r --contains "$BUILD_SHA" | grep -q "origin/feature/corporate-transport-customer" || { echo "::error::commit not on feature/corporate-transport-customer"; exit 1; }
+          git branch -r --contains "$BUILD_SHA" | grep -q "origin/release/customer-1.8.63" || { echo "::error::commit not on feature/corporate-transport-customer"; exit 1; }
           if git merge-base --is-ancestor "$BUILD_SHA" origin/main; then echo "note: contained in main"; fi
           grep '^version:' pubspec.yaml | tee -a $GITHUB_STEP_SUMMARY
           grep -q "+$EXPECT_VC$" <(grep '^version:' pubspec.yaml) || { echo "::error::pubspec versionCode is not $EXPECT_VC"; exit 1; }
@@ -86,5 +86,5 @@ jobs:
           gh release delete "$TAG" -y 2>/dev/null || true
           gh release create "$TAG" --draft --target "$BUILD_SHA" \
             --title "Tendo Customer $VN ($EXPECT_VC) Corporate release candidate - DRAFT, not published" \
-            --notes "Signed build of $BUILD_SHA (feature/corporate-transport-customer). Signing cert SHA-256 $CERT, same as $REF_TAG. DRAFT: not public, not on Google Play. Upload to Play only after separate approval and after Play Console confirms versionCode $EXPECT_VC is unused." \
+            --notes "Signed build of $BUILD_SHA (release/customer-1.8.63). Signing cert SHA-256 $CERT, same as $REF_TAG. DRAFT: not public, not on Google Play. Upload to Play only after separate approval and after Play Console confirms versionCode $EXPECT_VC is unused." \
             dist/*
