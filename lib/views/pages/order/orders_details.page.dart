@@ -13,6 +13,7 @@ import 'package:fuodz/views/pages/order/widgets/order_details_items.view.dart';
 import 'package:fuodz/views/pages/order/widgets/order_details_vendor_info.view.dart';
 import 'package:fuodz/views/pages/order/widgets/order_payment_info.view.dart';
 import 'package:fuodz/views/pages/order/widgets/order_status.view.dart';
+import 'package:fuodz/views/pages/order/widgets/sendit_eta.view.dart';
 import 'package:fuodz/views/pages/order/widgets/order_details_card.dart';
 import 'package:fuodz/views/pages/order/widgets/order_status_header.dart';
 import 'package:fuodz/widgets/base.page.dart';
@@ -101,6 +102,15 @@ class OrderDetailsPage extends StatelessWidget {
                             if (_showTrackingCardView(vm))
                               OrderDetailsCard(
                                 child: OrderStatusView(vm).py(4),
+                              ),
+
+                            // SendIt multi-order: live ETA (hidden unless the feature is on)
+                            if (vm.order.isPackageDelivery &&
+                                vm.order.driver != null &&
+                                _showTrackingCardView(vm))
+                              SendItEtaView(
+                                key: ValueKey("sendit-eta-${vm.order.id}"),
+                                orderId: vm.order.id,
                               ),
 
                             // 4. Products / Services / Items Card
