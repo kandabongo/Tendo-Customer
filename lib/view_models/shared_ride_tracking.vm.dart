@@ -159,13 +159,25 @@ class SharedRideTrackingViewModel extends MyBaseViewModel {
     cancelling = true;
     notifyListeners();
     try {
-      await _request.cancel(pid);
+      final res = await _request.cancel(pid);
+      // The server answers HTTP 200 with success:false when it refuses a cancel.
+      final body = res.body;
+      final refused = !res.allGood || (body is Map && body["success"] == false);
+      if (refused) {
+        throw (res.message?.isNotEmpty ?? false)
+            ? res.message!
+            : "The ride could not be cancelled. Please try again.".tr();
+      }
       _pollTimer?.cancel();
+      _driverLocationStream?.cancel();
+      // Leave the tracking screen FIRST, then confirm. (Showing the success
+      // dialog first meant pop() closed that dialog instead of this screen, so
+      // the customer stayed on "Finding you a driver" after cancelling.)
+      if (!_disposed) Navigator.of(viewContext).pop();
       AlertService.success(
         title: "Ride cancelled".tr(),
         text: "Your shared ride has been cancelled.".tr(),
       );
-      if (!_disposed) Navigator.of(viewContext).pop();
     } catch (e) {
       AlertService.error(title: "Couldn't cancel".tr(), text: "$e");
     }
